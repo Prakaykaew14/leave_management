@@ -31,7 +31,11 @@ $roleLabel = [
     <i class="fas fa-bars"></i>
   </button>
   <div class="navbar-brand">
-    <div class="navbar-brand-icon"><i class="fas fa-calendar-check"></i></div>
+    <div class="navbar-brand-icon" style="background:transparent; padding:0; overflow:hidden;">
+      <img src="/leave_management/assets/images/suwannabhumi_Logo.png"
+           alt="มทร.สุวรรณภูมิ"
+           style="width:38px; height:38px; object-fit:contain;">
+    </div>
     <div class="navbar-brand-text">
       <div class="main">ระบบจัดการการลาดิจิทัล</div>
       <div class="sub">มทร.สุวรรณภูมิ</div>
@@ -50,7 +54,8 @@ $roleLabel = [
     </a>
     <?php endif; ?>
     <a href="/leave_management/logout.php" class="btn-logout">
-      <i class="fas fa-sign-out-alt"></i> ออกจากระบบ
+      <i class="fas fa-sign-out-alt"></i>
+      <span class="logout-text">ออกจากระบบ</span>
     </a>
   </div>
 </nav>
@@ -97,6 +102,9 @@ $roleLabel = [
         <li><a href="/leave_management/pages/approver/history.php"
                <?= strpos($_SERVER['REQUEST_URI'],'approver/history')!==false?'class="active"':'' ?>>
           <div class="icon-wrap"><i class="fas fa-check-circle"></i></div><span>ประวัติการอนุมัติ</span></a></li>
+        <li><a href="/leave_management/pages/approver/profile.php"
+               <?= strpos($_SERVER['REQUEST_URI'],'approver/profile')!==false?'class="active"':'' ?>>
+          <div class="icon-wrap"><i class="fas fa-user-cog"></i></div><span>โปรไฟล์</span></a></li>
         <?php endif; ?>
 
         <?php if ($activeRole === 'sub_admin'): ?>
@@ -114,16 +122,23 @@ $roleLabel = [
           <div class="icon-wrap"><i class="fas fa-user-clock"></i></div><span>มาสาย/ขาดงาน</span></a></li>
         <li><a href="/leave_management/pages/approver/history.php">
           <div class="icon-wrap"><i class="fas fa-history"></i></div><span>ประวัติอนุมัติ</span></a></li>
+        <li><a href="/leave_management/pages/approver/profile.php"
+               <?= strpos($_SERVER['REQUEST_URI'],'approver/profile')!==false?'class="active"':'' ?>>
+          <div class="icon-wrap"><i class="fas fa-user-cog"></i></div><span>โปรไฟล์</span></a></li>
         <?php endif; ?>
 
         <?php if ($activeRole === 'head_admin'): ?>
-        <li><a href="/leave_management/pages/head_admin/dashboard.php">
+        <li><a href="/leave_management/pages/head_admin/dashboard.php"
+               <?= strpos($_SERVER['REQUEST_URI'],'head_admin/dashboard')!==false?'class="active"':'' ?>>
           <div class="icon-wrap"><i class="fas fa-chart-pie"></i></div><span>ภาพรวมระบบ</span></a></li>
-        <li><a href="/leave_management/pages/head_admin/holidays.php">
+        <li><a href="/leave_management/pages/head_admin/holidays.php"
+               <?= strpos($_SERVER['REQUEST_URI'],'holidays')!==false?'class="active"':'' ?>>
           <div class="icon-wrap"><i class="fas fa-calendar-alt"></i></div><span>วันหยุดประจำปี</span></a></li>
-        <li><a href="/leave_management/pages/head_admin/leave_policy.php">
+        <li><a href="/leave_management/pages/head_admin/leave_policy.php"
+               <?= strpos($_SERVER['REQUEST_URI'],'leave_policy')!==false?'class="active"':'' ?>>
           <div class="icon-wrap"><i class="fas fa-book"></i></div><span>ระเบียบการลา</span></a></li>
-        <li><a href="/leave_management/pages/head_admin/users.php">
+        <li><a href="/leave_management/pages/head_admin/users.php"
+               <?= strpos($_SERVER['REQUEST_URI'],'head_admin/users')!==false?'class="active"':'' ?>>
           <div class="icon-wrap"><i class="fas fa-users-cog"></i></div><span>จัดการบุคลากร</span></a></li>
         <?php endif; ?>
 

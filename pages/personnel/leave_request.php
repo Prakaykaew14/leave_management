@@ -96,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  total_calendar_days, actual_leave_days, reason, status, created_at, updated_at)
                 VALUES (?, ?, CURDATE(), ?, ?, ?, ?, ?, 'pending', NOW(), NOW())
             ");
-            $ins->bind_param('iissiii', $userId, $leaveTypeId,
+            $ins->bind_param('iissiis', $userId, $leaveTypeId,
                 $startDate, $endDate, $totalCalDays, $actualLeaveDays, $reason);
             $ins->execute();
             $leaveRequestId = $db->insert_id;
@@ -142,13 +142,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $apvQ->execute();
                 $apv = $apvQ->get_result()->fetch_assoc();
                 if ($apv) {
+                    // step 1 = pending (รอดำเนินการ), step ถัดไป = waiting (รอคิว)
+                    $initStatus = ($stepOrder === 1) ? 'pending' : 'waiting';
                     $wfIns = $db->prepare("
                         INSERT INTO approval_workflow
                         (leave_request_id, approver_user_id, step_order, step_name, status)
-                        VALUES (?, ?, ?, ?, 'pending')
+                        VALUES (?, ?, ?, ?, ?)
                     ");
-                    $wfIns->bind_param('iiis', $leaveRequestId, $apv['user_id'],
-                        $stepOrder, $step['name']);
+                    $wfIns->bind_param('iiiss', $leaveRequestId, $apv['user_id'],
+                        $stepOrder, $step['name'], $initStatus);
                     $wfIns->execute();
                     $stepOrder++;
                 }
@@ -195,7 +197,11 @@ $db->close();
 </div>
 <?php endif; ?>
 
-<div style="display:grid; grid-template-columns: minmax(0,1fr) 340px; gap:1.5rem; align-items:start;">
+<style>
+.leave-request-grid { display:grid; grid-template-columns: minmax(0,1fr) 340px; gap:1.5rem; align-items:start; }
+@media(max-width:900px){ .leave-request-grid { grid-template-columns: 1fr; } }
+</style>
+<div class="leave-request-grid">
 
   <!-- ── ฟอร์ม ── -->
   <div class="card">
@@ -213,7 +219,7 @@ $db->close();
           <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.75rem;">
             ข้อมูลผู้ยื่นใบลา
           </div>
-          <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:0.5rem 1rem; font-size:0.92rem;">
+          <div class="user-info-grid">
             <div><span style="color:var(--text-muted);">ชื่อ-นามสกุล:</span> <strong><?= htmlspecialchars($userInfo['first_name'].' '.$userInfo['last_name']) ?></strong></div>
             <div><span style="color:var(--text-muted);">ตำแหน่ง:</span> <strong><?= htmlspecialchars($userInfo['position']) ?></strong></div>
             <div><span style="color:var(--text-muted);">หน่วยงาน:</span> <strong><?= htmlspecialchars($userInfo['dept_name']) ?></strong></div>
@@ -317,12 +323,47 @@ $db->close();
           <a href="/leave_management/pages/personnel/dashboard.php" class="btn btn-ghost">
             <i class="fas fa-arrow-left"></i> ยกเลิก
           </a>
-          <button type="submit" class="btn btn-accent" id="submitBtn" onclick="setLoading(this, true)">
-            <i class="fas fa-paper-plane"></i> ยื่นใบลา
+          <button type="button" class="btn btn-primary" id="previewBtn" onclick="previewPDF()">
+            <i class="fas fa-eye"></i> ดูตัวอย่างใบลา
+          </button>
+          <button type="submit" class="btn btn-accent" id="submitBtn" style="display:none;">
+            <i class="fas fa-paper-plane"></i> ยืนยันส่งใบลา
           </button>
         </div>
 
       </form>
+
+      <!-- PDF Preview Modal -->
+      <div id="pdfModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;">
+        <div style="background:#fff; border-radius:12px; width:95vw; max-width:900px; height:95vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.4);">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:1rem 1.25rem; border-bottom:1px solid #e2e8f0; background:#f8fafc; flex-shrink:0;">
+            <div style="font-weight:700; color:#1a3a6b; font-size:1rem;">
+              <i class="fas fa-file-pdf" style="color:#e53e3e; margin-right:0.5rem;"></i>
+              ตัวอย่างใบลา — กรุณาตรวจสอบก่อนส่ง
+            </div>
+            <button onclick="closePDFModal()" style="background:none; border:none; cursor:pointer; font-size:1.25rem; color:#666; padding:0.25rem 0.5rem;">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <!-- Loading -->
+          <div id="pdfLoading" style="flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:1rem; background:#f8fafc;">
+            <div style="width:48px; height:48px; border:4px solid #e2e8f0; border-top-color:#1a3a6b; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+            <div style="color:#666; font-size:0.9rem;">กำลังสร้างตัวอย่างใบลา...</div>
+          </div>
+          <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+          <div id="pdfImageWrap" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; background:#525659; display:none; padding:1rem; text-align:center;">
+            <img id="pdfImage" src="" style="width:100%; max-width:860px; box-shadow:0 4px 20px rgba(0,0,0,0.4); background:#fff;" alt="ตัวอย่างใบลา">
+          </div>
+          <div style="display:flex; gap:0.75rem; justify-content:flex-end; padding:1rem 1.25rem; border-top:1px solid #e2e8f0; background:#f8fafc; flex-shrink:0;">
+            <button onclick="closePDFModal()" class="btn btn-ghost">
+              <i class="fas fa-edit"></i> แก้ไข
+            </button>
+            <button onclick="confirmSubmit()" class="btn btn-accent">
+              <i class="fas fa-paper-plane"></i> ยืนยันส่งใบลา
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -394,7 +435,7 @@ $db->close();
     </div>
   </div>
 
-</div><!-- end grid -->
+</div><!-- end leave-request-grid -->
 
 <script>
 // วันหยุดจาก PHP
@@ -477,6 +518,65 @@ document.getElementById('leaveForm').addEventListener('submit', function() {
   const btn = document.getElementById('submitBtn');
   setLoading(btn, true);
 });
+
+function previewPDF() {
+  const ltId   = document.getElementById('leave_type_id').value;
+  const start  = document.getElementById('start_date').value;
+  const end    = document.getElementById('end_date').value;
+  const reason = document.querySelector('textarea[name="reason"]').value.trim();
+  const actual = parseInt(document.getElementById('actual_leave_days').value || 0);
+
+  if (!ltId || !start || !end || !reason) {
+    alert('กรุณากรอกข้อมูลให้ครบก่อนดูตัวอย่าง');
+    return;
+  }
+  if (actual <= 0) {
+    alert('กรุณาเลือกวันที่ลาให้ถูกต้อง');
+    return;
+  }
+
+  const params = new URLSearchParams({
+    preview: 1,
+    leave_type_id: ltId,
+    start_date: start,
+    end_date: end,
+    reason: reason,
+    actual_leave_days: actual,
+    total_calendar_days: document.getElementById('total_calendar_days').value
+  });
+
+  const url = '/leave_management/api/generate_pdf.php?' + params.toString();
+
+  // แสดง loading
+  const modal = document.getElementById('pdfModal');
+  modal.style.display = 'flex';
+  document.getElementById('pdfLoading').style.display = 'flex';
+  document.getElementById('pdfImageWrap').style.display = 'none';
+
+  // โหลดเป็นรูปภาพ
+  const img = document.getElementById('pdfImage');
+  img.onload = function() {
+    document.getElementById('pdfLoading').style.display = 'none';
+    document.getElementById('pdfImageWrap').style.display = 'block';
+  };
+  img.onerror = function() {
+    document.getElementById('pdfLoading').innerHTML = '<div style="color:red; padding:1rem;">เกิดข้อผิดพลาดในการสร้างตัวอย่าง กรุณาลองใหม่</div>';
+  };
+  img.src = url + '&t=' + Date.now();
+
+  // แสดงปุ่ม submit
+  document.getElementById('submitBtn').style.display = 'inline-flex';
+}
+
+function closePDFModal() {
+  document.getElementById('pdfModal').style.display = 'none';
+  document.getElementById('pdfFrame').src = '';
+}
+
+function confirmSubmit() {
+  closePDFModal();
+  document.getElementById('leaveForm').submit();
+}
 </script>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

@@ -66,12 +66,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <link rel="stylesheet" href="/leave_management/assets/css/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    .login-logo { gap: 0 !important; padding-bottom: 0 !important; }
+    .login-logo h1 { margin-top: 0.25rem !important; }
+    .login-logo i { display: none; }
+  </style>
 </head>
 <body>
 <div class="login-page">
   <div class="login-box">
     <div class="login-logo">
-      <i class="fas fa-calendar-check"></i>
+      <img src="/leave_management/assets/images/suwannabhumi_Logo.png"
+           alt="มทร.สุวรรณภูมิ"
+           style="width:160px; height:160px; object-fit:contain; margin-bottom:0.25rem; display:block; margin-left:auto; margin-right:auto;">
       <h1>ระบบจัดการการลาดิจิทัล</h1>
       <p>คณะบริหารธุรกิจและเทคโนโลยีสารสนเทศ<br>มหาวิทยาลัยเทคโนโลยีราชมงคลสุวรรณภูมิ</p>
     </div>

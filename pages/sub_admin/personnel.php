@@ -75,6 +75,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    if ($action === 'edit_user') {
+        $tUserId  = intval($_POST['target_user_id'] ?? 0);
+        $firstName= trim($_POST['first_name'] ?? '');
+        $lastName = trim($_POST['last_name']  ?? '');
+        $position = trim($_POST['position']   ?? '');
+        $phone    = trim($_POST['phone']      ?? '');
+        $email    = trim($_POST['email']      ?? '');
+        $deptId   = intval($_POST['department_id'] ?? 0);
+        $ptypeId  = intval($_POST['personnel_type_id'] ?? 0);
+        $hireDate = $_POST['hire_date'] ?? null;
+        $newPwd   = $_POST['new_password'] ?? '';
+
+        if (!$firstName || !$lastName || !$position || !$deptId || !$ptypeId) {
+            $error = 'กรุณากรอกข้อมูลให้ครบถ้วน';
+        } else {
+            $upd = $db->prepare("
+                UPDATE user SET first_name=?, last_name=?, position=?, phone=?, email=?,
+                department_id=?, personnel_type_id=?, hire_date=?
+                WHERE user_id=? AND campus_center_id=?
+            ");
+            $upd->bind_param('sssssiisii', $firstName, $lastName, $position, $phone, $email,
+                $deptId, $ptypeId, $hireDate, $tUserId, $campusId);
+            $upd->execute();
+
+            if ($newPwd && strlen($newPwd) >= 6) {
+                $hash = password_hash($newPwd, PASSWORD_DEFAULT);
+                $updPwd = $db->prepare("UPDATE user SET password_hash=? WHERE user_id=? AND campus_center_id=?");
+                $updPwd->bind_param('sii', $hash, $tUserId, $campusId);
+                $updPwd->execute();
+            }
+            $success = 'แก้ไขข้อมูลสำเร็จ';
+        }
+    }
+
     if ($action === 'toggle_active') {
         $tUserId  = intval($_POST['target_user_id'] ?? 0);
         $isActive = intval($_POST['is_active'] ?? 0);
@@ -261,13 +295,28 @@ $roleLabels = [
                 <?= $u['is_active'] ? 'ใช้งาน' : 'ระงับ' ?>
               </span>
             </td>
-            <td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-ghost btn-sm" title="แก้ไข"
+                onclick="openEdit(<?= htmlspecialchars(json_encode([
+                  'user_id'           => $u['user_id'],
+                  'first_name'        => $u['first_name'],
+                  'last_name'         => $u['last_name'],
+                  'position'          => $u['position'],
+                  'phone'             => $u['phone'] ?? '',
+                  'email'             => $u['email'] ?? '',
+                  'department_id'     => $u['department_id'],
+                  'personnel_type_id' => $u['personnel_type_id'],
+                  'hire_date'         => $u['hire_date'] ?? '',
+                ]), ENT_QUOTES) ?>)">
+                <i class="fas fa-edit" style="color:var(--accent);"></i>
+              </button>
               <form method="POST" style="display:inline;">
                 <input type="hidden" name="action" value="toggle_active">
                 <input type="hidden" name="target_user_id" value="<?= $u['user_id'] ?>">
                 <input type="hidden" name="is_active" value="<?= $u['is_active'] ? 0 : 1 ?>">
                 <button type="submit" class="btn btn-sm <?= $u['is_active'] ? 'btn-danger' : 'btn-success' ?>"
-                        onclick="return confirm('<?= $u['is_active'] ? 'ระงับการใช้งาน' : 'เปิดใช้งาน' ?>ผู้ใช้นี้?')">
+                        onclick="return confirm('<?= $u['is_active'] ? 'ระงับการใช้งาน' : 'เปิดใช้งาน' ?>ผู้ใช้นี้?')"
+                        title="<?= $u['is_active'] ? 'ระงับ' : 'เปิดใช้งาน' ?>">
                   <i class="fas <?= $u['is_active'] ? 'fa-ban' : 'fa-check' ?>"></i>
                 </button>
               </form>
@@ -379,4 +428,89 @@ $roleLabels = [
   </div>
 </div>
 
+<!-- Edit Modal -->
+<div id="editModal" class="modal-overlay" style="display:none;">
+  <div class="modal" style="max-width:560px; width:95%;">
+    <div class="modal-header">
+      <h3><i class="fas fa-edit"></i> แก้ไขข้อมูลบุคลากร</h3>
+      <button class="modal-close" onclick="closeEditModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="editForm">
+        <input type="hidden" name="action" value="edit_user">
+        <input type="hidden" name="target_user_id" id="edit_user_id">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+          <div class="form-group">
+            <label class="form-label">ชื่อจริง <span class="required">*</span></label>
+            <input type="text" name="first_name" id="edit_first_name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">นามสกุล <span class="required">*</span></label>
+            <input type="text" name="last_name" id="edit_last_name" class="form-control" required>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label class="form-label">ตำแหน่ง <span class="required">*</span></label>
+            <input type="text" name="position" id="edit_position" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">หน่วยงาน/สาขา <span class="required">*</span></label>
+            <select name="department_id" id="edit_dept" class="form-control" required>
+              <?php foreach ($depts as $d): ?>
+              <option value="<?= $d['department_id'] ?>"><?= htmlspecialchars($d['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ประเภทบุคลากร <span class="required">*</span></label>
+            <select name="personnel_type_id" id="edit_ptype" class="form-control" required>
+              <?php foreach ($ptypes as $pt): ?>
+              <option value="<?= $pt['personnel_type_id'] ?>"><?= htmlspecialchars($pt['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">เบอร์โทรศัพท์</label>
+            <input type="tel" name="phone" id="edit_phone" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">อีเมล</label>
+            <input type="email" name="email" id="edit_email" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">วันที่เริ่มปฏิบัติงาน</label>
+            <input type="date" name="hire_date" id="edit_hire_date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">รหัสผ่านใหม่ <span style="color:var(--text-muted); font-weight:400;">(ถ้าต้องการเปลี่ยน)</span></label>
+            <input type="password" name="new_password" class="form-control" placeholder="อย่างน้อย 6 ตัว" minlength="6">
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeEditModal()">ยกเลิก</button>
+      <button class="btn btn-accent" onclick="document.getElementById('editForm').submit()">
+        <i class="fas fa-save"></i> บันทึก
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openEdit(u) {
+  document.getElementById('edit_user_id').value    = u.user_id;
+  document.getElementById('edit_first_name').value = u.first_name;
+  document.getElementById('edit_last_name').value  = u.last_name;
+  document.getElementById('edit_position').value   = u.position;
+  document.getElementById('edit_phone').value      = u.phone;
+  document.getElementById('edit_email').value      = u.email;
+  document.getElementById('edit_dept').value       = u.department_id;
+  document.getElementById('edit_ptype').value      = u.personnel_type_id;
+  document.getElementById('edit_hire_date').value  = u.hire_date;
+  document.getElementById('editModal').style.display = 'flex';
+}
+function closeEditModal() {
+  document.getElementById('editModal').style.display = 'none';
+}
+</script>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

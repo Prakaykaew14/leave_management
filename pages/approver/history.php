@@ -15,7 +15,7 @@ $filterType   = intval($_GET['leave_type_id'] ?? 0);
 $page   = max(1, intval($_GET['page'] ?? 1));
 $perPage = 15; $offset = ($page-1)*$perPage;
 
-$where  = "aw.approver_user_id = ? AND aw.status != 'pending'";
+$where  = "aw.approver_user_id = ? AND aw.status IN ('approved','rejected')";
 $params = [$userId]; $types = 'i';
 if ($filterStatus) { $where .= " AND aw.status=?"; $params[]=$filterStatus; $types.='s'; }
 if ($filterType)   { $where .= " AND lr.leave_type_id=?"; $params[]=$filterType; $types.='i'; }
@@ -53,7 +53,7 @@ $ltAll = $db->query("SELECT leave_type_id, name FROM leave_type")->fetch_all(MYS
 // สถิติ
 $statStmt = $db->prepare("
     SELECT status, COUNT(*) AS cnt FROM approval_workflow
-    WHERE approver_user_id=? AND status!='pending'
+    WHERE approver_user_id=? AND status IN ('approved','rejected')
     GROUP BY status
 ");
 $statStmt->bind_param('i', $userId);
@@ -200,10 +200,13 @@ $db->close();
             <td style="font-size:0.82rem; color:var(--text-muted); max-width:150px;">
               <?= $r['remark'] ? htmlspecialchars(mb_substr($r['remark'],0,50)).(mb_strlen($r['remark'])>50?'...':'') : '-' ?>
             </td>
-            <td>
+            <td style="white-space:nowrap;">
               <a href="approve_action.php?id=<?= $r['leave_request_id'] ?>" class="btn btn-ghost btn-sm">
                 <i class="fas fa-eye"></i>
               </a>
+              <button onclick="previewForm(<?= $r['leave_request_id'] ?>)" class="btn btn-ghost btn-sm" title="ดูแบบฟอร์ม">
+                <i class="fas fa-file-pdf" style="color:#e53e3e;"></i>
+              </button>
             </td>
           </tr>
           <?php endforeach; ?>
@@ -227,4 +230,38 @@ $db->close();
   </div>
 </div>
 
+<!-- PDF Preview Modal -->
+<div id="pdfModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:12px; width:90vw; max-width:900px; height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.4);">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:1rem 1.25rem; border-bottom:1px solid #e2e8f0; background:#f8fafc;">
+      <div style="font-weight:700; color:#1a3a6b;"><i class="fas fa-file-pdf" style="color:#e53e3e; margin-right:0.5rem;"></i> แบบฟอร์มใบลา</div>
+      <button onclick="document.getElementById('pdfModal').style.display='none'; document.getElementById('pdfImg').src='';" style="background:none; border:none; cursor:pointer; font-size:1.25rem; color:#666;"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="pdfLoading" style="flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:1rem; background:#f8fafc;">
+      <div style="width:48px;height:48px;border:4px solid #e2e8f0;border-top-color:#1a3a6b;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+      <div style="color:#666; font-size:0.9rem;">กำลังโหลดแบบฟอร์ม...</div>
+    </div>
+    <div style="flex:1; overflow-y:auto; background:#525659; padding:1rem; text-align:center; display:none;" id="pdfImgWrap">
+      <img id="pdfImg" src="" style="width:100%; max-width:860px; box-shadow:0 4px 20px rgba(0,0,0,0.4); background:#fff;">
+    </div>
+  </div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+<script>
+function previewForm(id) {
+  document.getElementById('pdfModal').style.display = 'flex';
+  document.getElementById('pdfLoading').style.display = 'flex';
+  document.getElementById('pdfImgWrap').style.display = 'none';
+  const img = document.getElementById('pdfImg');
+  img.onload = function() {
+    document.getElementById('pdfLoading').style.display = 'none';
+    document.getElementById('pdfImgWrap').style.display = 'block';
+  };
+  img.src = '/leave_management/api/generate_pdf.php?id=' + id + '&format=image&t=' + Date.now();
+}
+function closeModal() {
+  document.getElementById('pdfModal').style.display = 'none';
+  document.getElementById('pdfImg').src = '';
+}
+</script>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

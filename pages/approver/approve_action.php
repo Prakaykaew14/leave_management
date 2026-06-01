@@ -13,15 +13,12 @@ $lrId   = intval($_GET['id'] ?? 0);
 
 if (!$lrId) { header('Location: pending.php'); exit; }
 
-// หา step ของผู้อนุมัติคนนี้
+// หา step ของผู้อนุมัติคนนี้ — ใช้ active_role เสมอ (ไม่ใช่ roles array)
 $roleStepMap = ['dept_head'=>1,'sub_admin'=>2,'vice_dean'=>3,'dean'=>4];
-$myRoles = $_SESSION['roles'] ?? [];
-$myStep  = null;
-foreach (['dept_head','sub_admin','vice_dean','dean'] as $r) {
-    if (in_array($r, $myRoles)) { $myStep = $roleStepMap[$r]; break; }
-}
+$activeRole  = $_SESSION['active_role'] ?? '';
+$myStep      = $roleStepMap[$activeRole] ?? null;
 
-// ดึง workflow ของตัวเอง
+// ดึง workflow ของตัวเอง (pending หรือ waiting หรือสถานะอื่น)
 $wfStmt = $db->prepare("
     SELECT * FROM approval_workflow
     WHERE leave_request_id=? AND approver_user_id=? AND step_order=?
@@ -31,6 +28,9 @@ $wfStmt->execute();
 $myWf = $wfStmt->get_result()->fetch_assoc();
 
 if (!$myWf) { header('Location: pending.php'); exit; }
+
+// ถ้า status เป็น waiting = ยังไม่ถึงคิวของตัวเอง ไม่ควรเข้ามาหน้านี้
+if ($myWf['status'] === 'waiting') { header('Location: pending.php'); exit; }
 
 // ดึงใบลา + ผู้ยื่น
 $stmt = $db->prepare("
@@ -115,15 +115,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $updWf->execute();
 
             if ($action === 'approve') {
-                // หา step ถัดไป
+                // หา step ถัดไปที่ยัง 'waiting' (รอคิว)
                 $nextWf = null;
                 foreach ($allWorkflows as $wf) {
-                    if ($wf['step_order'] > $myStep && $wf['status'] === 'pending') {
+                    if ($wf['step_order'] > $myStep && $wf['status'] === 'waiting') {
                         $nextWf = $wf; break;
                     }
                 }
 
-                // สถานะ status map
+                // สถานะใบลาหลังอนุมัติแต่ละขั้น
                 $statusAfterStep = [
                     1 => 'approved_dept',
                     2 => 'approved_subadmin',
@@ -139,7 +139,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $updLr->bind_param('ssi', $newLrStatus, $now, $lrId);
                 $updLr->execute();
 
-                // ถ้าอนุมัติสมบูรณ์ → หักวันลา
+                // ปลด step ถัดไป: waiting → pending (เปิดคิวให้อนุมัติได้)
+                if ($nextWf) {
+                    $unlockStmt = $db->prepare("
+                        UPDATE approval_workflow SET status='pending'
+                        WHERE workflow_id=?
+                    ");
+                    $unlockStmt->bind_param('i', $nextWf['workflow_id']);
+                    $unlockStmt->execute();
+                }
+
+                // ถ้าอนุมัติสมบูรณ์ (step สุดท้าย) → หักวันลา
                 if ($newLrStatus === 'approved') {
                     $fiscalYear = (date('m') >= 10) ? date('Y') + 543 : date('Y') + 542;
                     $updBal = $db->prepare("
@@ -177,9 +187,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $db->close();
 
 $wfStatusMap = [
-    'pending'  => ['label'=>'รอดำเนินการ','class'=>'pending', 'icon'=>'fa-clock'],
-    'approved' => ['label'=>'อนุมัติแล้ว', 'class'=>'approved','icon'=>'fa-check'],
-    'rejected' => ['label'=>'ไม่อนุมัติ',  'class'=>'rejected','icon'=>'fa-times'],
+    'waiting'  => ['label'=>'รอคิว',        'class'=>'waiting', 'icon'=>'fa-hourglass-start'],
+    'pending'  => ['label'=>'รอดำเนินการ',  'class'=>'pending', 'icon'=>'fa-clock'],
+    'approved' => ['label'=>'อนุมัติแล้ว',  'class'=>'approved','icon'=>'fa-check'],
+    'rejected' => ['label'=>'ไม่อนุมัติ',   'class'=>'rejected','icon'=>'fa-times'],
 ];
 ?>
 
@@ -273,9 +284,14 @@ $wfStatusMap = [
     <div class="card">
       <div class="card-header">
         <h2><div class="h2-icon"><i class="fas fa-file-alt"></i></div> รายละเอียดการลา</h2>
-        <span style="background:var(--accent-light); color:var(--primary); padding:0.25rem 0.75rem; border-radius:20px; font-size:0.82rem; font-weight:700;">
-          <?= htmlspecialchars($req['leave_name']) ?>
-        </span>
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          <span style="background:var(--accent-light); color:var(--primary); padding:0.25rem 0.75rem; border-radius:20px; font-size:0.82rem; font-weight:700;">
+            <?= htmlspecialchars($req['leave_name']) ?>
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="previewLeaveForm()" style="font-size:0.82rem;">
+            <i class="fas fa-file-pdf" style="color:#e53e3e;"></i> ดูแบบฟอร์มใบลา
+          </button>
+        </div>
       </div>
       <div class="card-body">
         <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:1rem; margin-bottom:1rem;">
@@ -345,10 +361,10 @@ $wfStatusMap = [
           </div>
 
           <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.75rem; margin-top:0.5rem;">
-            <button type="button" class="btn btn-danger" onclick="confirmAction('reject')" style="justify-content:center;">
+            <button type="button" class="btn btn-danger" onclick="previewBeforeReject()" style="justify-content:center;">
               <i class="fas fa-times-circle"></i> ไม่อนุมัติ
             </button>
-            <button type="button" class="btn btn-success" onclick="confirmAction('approve')" style="justify-content:center;">
+            <button type="button" class="btn btn-success" onclick="previewBeforeApprove()" style="justify-content:center;">
               <i class="fas fa-check-circle"></i> อนุมัติ
             </button>
           </div>
@@ -461,6 +477,108 @@ function submitAction() {
   setLoading(document.getElementById('confirmBtn'), true);
   document.getElementById('approveForm').submit();
 }
+
+function loadPdfPreview(url, showFooter, action) {
+  const modal = document.getElementById('pdfPreviewModal');
+  const img = document.getElementById('pdfPreviewImg');
+  const loading = document.getElementById('pdfPreviewLoading');
+  const footer = document.getElementById('pdfPreviewFooter');
+  const wrap = document.getElementById('pdfImgWrap');
+
+  // อัปเดตปุ่มใน footer ตาม action
+  if (showFooter && action) {
+    const isApprove = action === 'approve';
+    document.getElementById('previewConfirmBtn').className = `btn btn-${isApprove ? 'success' : 'danger'}`;
+    document.getElementById('previewConfirmBtn').innerHTML = `<i class="fas fa-${isApprove ? 'check-circle' : 'times-circle'}"></i> ยืนยัน${isApprove ? 'อนุมัติ' : 'ไม่อนุมัติ'}`;
+    document.getElementById('previewConfirmBtn').onclick = () => confirmFromPreview(action);
+  }
+
+  modal.style.display = 'flex';
+  loading.style.display = 'flex';
+  wrap.style.display = 'none';
+  footer.style.display = 'none';
+
+  img.onload = function() {
+    loading.style.display = 'none';
+    wrap.style.display = 'block';
+    if (showFooter) footer.style.display = 'flex';
+  };
+  img.onerror = function() {
+    loading.innerHTML = '<div style="color:red;padding:1rem;">เกิดข้อผิดพลาดในการโหลดแบบฟอร์ม</div>';
+  };
+  img.src = url + '&t=' + Date.now();
+}
+
+function previewLeaveForm() {
+  loadPdfPreview('/leave_management/api/generate_pdf.php?id=<?= $lrId ?>&format=image', false);
+}
+
+function previewBeforeReject() {
+  const remark = document.getElementById('remarkField').value.trim();
+  if (!remark) {
+    document.getElementById('remarkField').focus();
+    document.getElementById('remarkField').style.borderColor = 'var(--danger)';
+    alert('กรุณาระบุหมายเหตุการไม่อนุมัติก่อน');
+    return;
+  }
+  document.getElementById('remarkField').style.borderColor = '';
+  <?php if ($approverSig): ?>
+  loadPdfPreview('/leave_management/api/generate_pdf.php?id=<?= $lrId ?>&format=image&approver_step=<?= $myStep ?>&approver_sig=<?= urlencode($approverSig ?? '') ?>&action=reject', true, 'reject');
+  <?php else: ?>
+  loadPdfPreview('/leave_management/api/generate_pdf.php?id=<?= $lrId ?>&format=image&approver_step=<?= $myStep ?>&action=reject', true, 'reject');
+  <?php endif; ?>
+}
+
+function previewBeforeApprove() {
+  <?php if ($approverSig): ?>
+  loadPdfPreview('/leave_management/api/generate_pdf.php?id=<?= $lrId ?>&format=image&approver_step=<?= $myStep ?>&approver_sig=<?= urlencode($approverSig ?? '') ?>', true, 'approve');
+  <?php else: ?>
+  if (confirm('คุณยังไม่มีลายเซ็น ต้องการอัปโหลดลายเซ็นก่อนหรือไม่?')) {
+    window.location.href = '/leave_management/pages/approver/profile.php';
+  }
+  <?php endif; ?>
+}
+
+function closePdfPreview() {
+  document.getElementById('pdfPreviewModal').style.display = 'none';
+  document.getElementById('pdfPreviewImg').src = '';
+}
+
+function confirmFromPreview(action) {
+  closePdfPreview();
+  confirmAction(action || 'approve');
+}
 </script>
+
+<!-- PDF Preview Modal -->
+<div id="pdfPreviewModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:12px; width:90vw; max-width:900px; height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.4);">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:1rem 1.25rem; border-bottom:1px solid #e2e8f0; background:#f8fafc;">
+      <div style="font-weight:700; color:#1a3a6b; font-size:1rem;">
+        <i class="fas fa-file-pdf" style="color:#e53e3e; margin-right:0.5rem;"></i>
+        แบบฟอร์มใบลา
+      </div>
+      <button onclick="closePdfPreview()" style="background:none; border:none; cursor:pointer; font-size:1.25rem; color:#666; padding:0.25rem 0.5rem;">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div id="pdfPreviewLoading" style="flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:1rem; background:#f8fafc;">
+      <div style="width:48px; height:48px; border:4px solid #e2e8f0; border-top-color:#1a3a6b; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+      <div style="color:#666; font-size:0.9rem;">กำลังโหลดแบบฟอร์ม...</div>
+    </div>
+    <div id="pdfImgWrap" style="flex:1; overflow-y:auto; background:#525659; padding:1rem; text-align:center; display:none;">
+      <img id="pdfPreviewImg" src="" style="width:100%; max-width:860px; box-shadow:0 4px 20px rgba(0,0,0,0.4); background:#fff;" alt="แบบฟอร์มใบลา">
+    </div>
+    <div id="pdfPreviewFooter" style="display:none; gap:0.75rem; justify-content:flex-end; padding:1rem 1.25rem; border-top:1px solid #e2e8f0; background:#f8fafc;">
+      <button onclick="closePdfPreview()" class="btn btn-ghost">
+        <i class="fas fa-times"></i> ยกเลิก
+      </button>
+      <button id="previewConfirmBtn" onclick="confirmFromPreview('approve')" class="btn btn-success">
+        <i class="fas fa-check-circle"></i> ยืนยันอนุมัติ
+      </button>
+    </div>
+  </div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

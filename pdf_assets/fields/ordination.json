@@ -1,0 +1,151 @@
+{
+  "pages": [
+    {
+      "page_number": 1,
+      "image_width": 707,
+      "image_height": 1000
+    }
+  ],
+  "form_fields": [
+    {
+      "page_number": 1,
+      "description": "เขียนที่",
+      "label_bounding_box": [
+        235.6,
+        94.3,
+        277.7,
+        104.4
+      ],
+      "entry_bounding_box": [
+        277.7,
+        92.6,
+        563.9,
+        103.6
+      ],
+      "entry_text": {
+        "text": "คณะบริหารธุรกิจฯ มทร.สุวรรณภูมิ",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "วันที่",
+      "label_bounding_box": [
+        235.6,
+        111.1,
+        277.7,
+        121.2
+      ],
+      "entry_bounding_box": [
+        277.7,
+        109.5,
+        563.9,
+        120.4
+      ],
+      "entry_text": {
+        "text": "{{written_date}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "เรียน",
+      "label_bounding_box": [
+        50.5,
+        163.3,
+        92.6,
+        173.5
+      ],
+      "entry_bounding_box": [
+        94.3,
+        161.7,
+        388.8,
+        172.6
+      ],
+      "entry_text": {
+        "text": "{{to}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ชื่อ",
+      "label_bounding_box": [
+        96.8,
+        195.3,
+        172.5,
+        205.4
+      ],
+      "entry_bounding_box": [
+        174.2,
+        193.7,
+        435.1,
+        204.6
+      ],
+      "entry_text": {
+        "text": "{{full_name}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ตำแหน่ง",
+      "label_bounding_box": [
+        96.8,
+        212.2,
+        172.5,
+        222.3
+      ],
+      "entry_bounding_box": [
+        235.6,
+        210.5,
+        404.0,
+        221.4
+      ],
+      "entry_text": {
+        "text": "{{position}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "สังกัด",
+      "label_bounding_box": [
+        50.5,
+        229.0,
+        101.0,
+        239.1
+      ],
+      "entry_bounding_box": [
+        176.7,
+        227.3,
+        479.7,
+        238.3
+      ],
+      "entry_text": {
+        "text": "{{department}} มหาวิทยาลัยเทคโนโลยีราชมงคลสุวรรณภูมิ",
+        "font_size": 8
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "วันลา",
+      "label_bounding_box": [
+        50.5,
+        374.7,
+        151.5,
+        384.8
+      ],
+      "entry_bounding_box": [
+        202.0,
+        373.0,
+        345.0,
+        384.0
+      ],
+      "entry_text": {
+        "text": "{{days}} วัน ตั้งแต่วันที่ {{start_date}} ถึงวันที่ {{end_date}}",
+        "font_size": 9
+      }
+    }
+  ]
+}

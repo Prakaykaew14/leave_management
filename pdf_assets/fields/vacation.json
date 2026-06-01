@@ -1,0 +1,251 @@
+{
+  "pages": [
+    {
+      "page_number": 1,
+      "pdf_width": 595,
+      "pdf_height": 842
+    }
+  ],
+  "form_fields": [
+    {
+      "page_number": 1,
+      "description": "วันที่",
+      "label_bounding_box": [
+        312,
+        86,
+        340,
+        97
+      ],
+      "entry_bounding_box": [
+        341,
+        84,
+        535,
+        97
+      ],
+      "entry_text": {
+        "text": "{{written_date}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ชื่อ",
+      "label_bounding_box": [
+        156,
+        135,
+        210,
+        146
+      ],
+      "entry_bounding_box": [
+        211,
+        133,
+        535,
+        146
+      ],
+      "entry_text": {
+        "text": "{{full_name}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ตำแหน่ง",
+      "label_bounding_box": [
+        85,
+        158,
+        155,
+        169
+      ],
+      "entry_bounding_box": [
+        156,
+        156,
+        290,
+        169
+      ],
+      "entry_text": {
+        "text": "{{position}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "หน่วยงาน",
+      "label_bounding_box": [
+        291,
+        158,
+        380,
+        169
+      ],
+      "entry_bounding_box": [
+        381,
+        156,
+        535,
+        169
+      ],
+      "entry_text": {
+        "text": "{{department}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "วันที่ลา",
+      "label_bounding_box": [
+        85,
+        197,
+        200,
+        208
+      ],
+      "entry_bounding_box": [
+        201,
+        195,
+        535,
+        208
+      ],
+      "entry_text": {
+        "text": "{{start_date}}  ถึงวันที่  {{end_date}}  มีกำหนด  {{days}}  วัน",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "วันลาสะสม",
+      "label_bounding_box": [
+        295,
+        219,
+        378,
+        230
+      ],
+      "entry_bounding_box": [
+        380,
+        217,
+        454,
+        230
+      ],
+      "entry_text": {
+        "text": "{{accumulated_days}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "สิทธิรวม",
+      "label_bounding_box": [
+        384,
+        235,
+        460,
+        246
+      ],
+      "entry_bounding_box": [
+        461,
+        233,
+        535,
+        246
+      ],
+      "entry_text": {
+        "text": "{{total_rights}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ผู้แทน",
+      "label_bounding_box": [
+        204,
+        274,
+        302,
+        285
+      ],
+      "entry_bounding_box": [
+        303,
+        272,
+        535,
+        285
+      ],
+      "entry_text": {
+        "text": "{{substitute}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "โทรศัพท์",
+      "label_bounding_box": [
+        85,
+        313,
+        315,
+        324
+      ],
+      "entry_bounding_box": [
+        316,
+        311,
+        535,
+        324
+      ],
+      "entry_text": {
+        "text": "{{phone}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "สถิติ-มาแล้ว",
+      "label_bounding_box": [
+        91,
+        450,
+        120,
+        456
+      ],
+      "entry_bounding_box": [
+        122,
+        451,
+        180,
+        462
+      ],
+      "entry_text": {
+        "text": "{{stat_prev}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "สถิติ-ครั้งนี้",
+      "label_bounding_box": [
+        181,
+        450,
+        234,
+        456
+      ],
+      "entry_bounding_box": [
+        235,
+        451,
+        292,
+        462
+      ],
+      "entry_text": {
+        "text": "{{stat_curr}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "สถิติ-รวม",
+      "label_bounding_box": [
+        293,
+        450,
+        350,
+        456
+      ],
+      "entry_bounding_box": [
+        351,
+        451,
+        400,
+        462
+      ],
+      "entry_text": {
+        "text": "{{stat_total}}",
+        "font_size": 9
+      }
+    }
+  ]
+}

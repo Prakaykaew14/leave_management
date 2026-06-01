@@ -284,7 +284,7 @@ $initial = mb_substr($u['first_name'] ?? 'U', 0, 1);
       <div class="card-body">
         <form method="POST">
           <input type="hidden" name="action" value="update_info">
-          <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1rem;">
+          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:1rem;">
             <!-- อ่านอย่างเดียว -->
             <div class="form-group">
               <label class="form-label">ชื่อจริง</label>

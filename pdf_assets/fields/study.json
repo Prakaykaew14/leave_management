@@ -1,0 +1,271 @@
+{
+  "pages": [
+    {
+      "page_number": 1,
+      "pdf_width": 595,
+      "pdf_height": 842
+    }
+  ],
+  "form_fields": [
+    {
+      "page_number": 1,
+      "description": "เรื่อง",
+      "label_bounding_box": [
+        85,
+        114,
+        112,
+        125
+      ],
+      "entry_bounding_box": [
+        113,
+        112,
+        535,
+        125
+      ],
+      "entry_text": {
+        "text": "{{subject}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "เรียน",
+      "label_bounding_box": [
+        85,
+        146,
+        112,
+        157
+      ],
+      "entry_bounding_box": [
+        113,
+        144,
+        535,
+        157
+      ],
+      "entry_text": {
+        "text": "{{to}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ชื่อ",
+      "label_bounding_box": [
+        157,
+        179,
+        250,
+        190
+      ],
+      "entry_bounding_box": [
+        251,
+        177,
+        385,
+        190
+      ],
+      "entry_text": {
+        "text": "{{full_name}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ตำแหน่ง",
+      "label_bounding_box": [
+        389,
+        179,
+        450,
+        190
+      ],
+      "entry_bounding_box": [
+        451,
+        177,
+        535,
+        190
+      ],
+      "entry_text": {
+        "text": "{{position}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ระดับ",
+      "label_bounding_box": [
+        85,
+        200,
+        166,
+        211
+      ],
+      "entry_bounding_box": [
+        167,
+        198,
+        245,
+        211
+      ],
+      "entry_text": {
+        "text": "{{level}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "สังกัด",
+      "label_bounding_box": [
+        246,
+        200,
+        310,
+        211
+      ],
+      "entry_bounding_box": [
+        311,
+        198,
+        535,
+        211
+      ],
+      "entry_text": {
+        "text": "{{department}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "วันเกิด",
+      "label_bounding_box": [
+        85,
+        222,
+        175,
+        233
+      ],
+      "entry_bounding_box": [
+        176,
+        220,
+        308,
+        233
+      ],
+      "entry_text": {
+        "text": "{{birthday}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "วันเข้าราชการ",
+      "label_bounding_box": [
+        309,
+        222,
+        420,
+        233
+      ],
+      "entry_bounding_box": [
+        421,
+        220,
+        535,
+        233
+      ],
+      "entry_text": {
+        "text": "{{start_work_date}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "เงินเดือน",
+      "label_bounding_box": [
+        85,
+        243,
+        158,
+        254
+      ],
+      "entry_bounding_box": [
+        159,
+        241,
+        232,
+        254
+      ],
+      "entry_text": {
+        "text": "{{salary}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ความประสงค์",
+      "label_bounding_box": [
+        280,
+        243,
+        400,
+        254
+      ],
+      "entry_bounding_box": [
+        401,
+        241,
+        535,
+        254
+      ],
+      "entry_text": {
+        "text": "{{purpose}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ประเทศ",
+      "label_bounding_box": [
+        354,
+        265,
+        420,
+        276
+      ],
+      "entry_bounding_box": [
+        421,
+        263,
+        535,
+        276
+      ],
+      "entry_text": {
+        "text": "{{country}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "ทุน",
+      "label_bounding_box": [
+        85,
+        287,
+        140,
+        298
+      ],
+      "entry_bounding_box": [
+        141,
+        285,
+        535,
+        298
+      ],
+      "entry_text": {
+        "text": "{{scholarship}}",
+        "font_size": 9
+      }
+    },
+    {
+      "page_number": 1,
+      "description": "กำหนดวันที่",
+      "label_bounding_box": [
+        85,
+        308,
+        180,
+        319
+      ],
+      "entry_bounding_box": [
+        270,
+        306,
+        410,
+        319
+      ],
+      "entry_text": {
+        "text": "{{start_date}}  ถึงวันที่  {{end_date}}",
+        "font_size": 9
+      }
+    }
+  ]
+}

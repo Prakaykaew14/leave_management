@@ -89,38 +89,42 @@ $statusMap = [
 <!-- Filter -->
 <div class="card" style="margin-bottom:1.25rem;">
   <div class="card-body" style="padding:1rem 1.25rem;">
-    <form method="GET" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
-      <div style="flex:1; min-width:160px;">
-        <label class="form-label" style="font-size:0.82rem;">ประเภทการลา</label>
-        <select name="leave_type_id" class="form-control">
-          <option value="">ทั้งหมด</option>
-          <?php foreach ($ltAll as $lt): ?>
-          <option value="<?= $lt['leave_type_id'] ?>" <?= $filterType == $lt['leave_type_id'] ? 'selected' : '' ?>>
-            <?= htmlspecialchars($lt['name']) ?>
-          </option>
-          <?php endforeach; ?>
-        </select>
+    <form method="GET">
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:0.75rem; align-items:flex-end;">
+        <div>
+          <label class="form-label" style="font-size:0.82rem;">ประเภทการลา</label>
+          <select name="leave_type_id" class="form-control">
+            <option value="">ทั้งหมด</option>
+            <?php foreach ($ltAll as $lt): ?>
+            <option value="<?= $lt['leave_type_id'] ?>" <?= $filterType == $lt['leave_type_id'] ? 'selected' : '' ?>>
+              <?= htmlspecialchars($lt['name']) ?>
+            </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" style="font-size:0.82rem;">สถานะ</label>
+          <select name="status" class="form-control">
+            <option value="">ทั้งหมด</option>
+            <?php foreach ($statusMap as $k => $v): ?>
+            <option value="<?= $k ?>" <?= $filterStatus === $k ? 'selected' : '' ?>><?= $v['label'] ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" style="font-size:0.82rem;">ปี (พ.ศ.)</label>
+          <input type="number" name="year" class="form-control" placeholder="เช่น 2568"
+                 value="<?= $filterYear ?: '' ?>">
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:flex-end;">
+          <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">
+            <i class="fas fa-search"></i> ค้นหา
+          </button>
+          <a href="?" class="btn btn-ghost" style="flex:1; justify-content:center;">
+            <i class="fas fa-undo"></i>
+          </a>
+        </div>
       </div>
-      <div style="flex:1; min-width:140px;">
-        <label class="form-label" style="font-size:0.82rem;">สถานะ</label>
-        <select name="status" class="form-control">
-          <option value="">ทั้งหมด</option>
-          <?php foreach ($statusMap as $k => $v): ?>
-          <option value="<?= $k ?>" <?= $filterStatus === $k ? 'selected' : '' ?>><?= $v['label'] ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-      <div style="flex:1; min-width:120px;">
-        <label class="form-label" style="font-size:0.82rem;">ปี (พ.ศ.)</label>
-        <input type="number" name="year" class="form-control" placeholder="เช่น 2568"
-               value="<?= $filterYear ?: '' ?>">
-      </div>
-      <button type="submit" class="btn btn-primary">
-        <i class="fas fa-search"></i> ค้นหา
-      </button>
-      <a href="?" class="btn btn-ghost">
-        <i class="fas fa-undo"></i> รีเซ็ต
-      </a>
     </form>
   </div>
 </div>
@@ -141,7 +145,9 @@ $statusMap = [
       ไม่พบรายการใบลา
     </div>
     <?php else: ?>
-    <div class="table-responsive">
+
+    <!-- Desktop table -->
+    <div class="table-responsive hide-mobile">
       <table>
         <thead>
           <tr>
@@ -168,13 +174,16 @@ $statusMap = [
             <td style="color:var(--text-muted); font-size:0.88rem;"><?= date('d/m/Y', strtotime($req['submitted_date'])) ?></td>
             <td><span class="badge <?= $s['class'] ?>"><i class="fas <?= $s['icon'] ?>"></i> <?= $s['label'] ?></span></td>
             <td>
-              <a href="leave_detail.php?id=<?= $req['leave_request_id'] ?>"
-                 class="btn btn-ghost btn-sm">
+              <a href="leave_detail.php?id=<?= $req['leave_request_id'] ?>" class="btn btn-ghost btn-sm">
                 <i class="fas fa-eye"></i> ดูรายละเอียด
               </a>
+              <?php if ($req['status'] === 'approved'): ?>
+              <a href="/leave_management/api/generate_pdf.php?id=<?= $req['leave_request_id'] ?>" class="btn btn-primary btn-sm" title="ดาวน์โหลด">
+                <i class="fas fa-download"></i> ดาวน์โหลด
+              </a>
+              <?php endif; ?>
               <?php if ($req['status'] === 'pending'): ?>
-              <a href="cancel_request.php?id=<?= $req['leave_request_id'] ?>"
-                 class="btn btn-danger btn-sm"
+              <a href="cancel_request.php?id=<?= $req['leave_request_id'] ?>" class="btn btn-danger btn-sm"
                  onclick="return confirm('ยืนยันการยกเลิกใบลานี้?')">
                 <i class="fas fa-times"></i>
               </a>
@@ -185,6 +194,62 @@ $statusMap = [
         </tbody>
       </table>
     </div>
+
+    <!-- Mobile cards -->
+    <div class="show-mobile" style="padding:0.75rem; flex-direction:column; gap:0.75rem;">
+      <?php foreach ($requests as $i => $req):
+        $s = $statusMap[$req['status']] ?? ['label'=>$req['status'],'class'=>'badge-info','icon'=>'fa-info'];
+      ?>
+      <div style="background:var(--bg); border-radius:var(--radius); padding:1rem; border:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+          <strong style="color:var(--primary);"><?= htmlspecialchars($req['leave_name']) ?></strong>
+          <span class="badge <?= $s['class'] ?>"><i class="fas <?= $s['icon'] ?>"></i> <?= $s['label'] ?></span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; font-size:0.85rem; margin-bottom:0.75rem;">
+          <div>
+            <div style="color:var(--text-muted); font-size:0.75rem;">วันที่เริ่ม</div>
+            <div style="font-weight:600;"><?= date('d/m/Y', strtotime($req['start_date'])) ?></div>
+          </div>
+          <div>
+            <div style="color:var(--text-muted); font-size:0.75rem;">วันที่สิ้นสุด</div>
+            <div style="font-weight:600;"><?= date('d/m/Y', strtotime($req['end_date'])) ?></div>
+          </div>
+          <div>
+            <div style="color:var(--text-muted); font-size:0.75rem;">จำนวนวัน</div>
+            <div style="font-weight:700; color:var(--primary);"><?= $req['actual_leave_days'] ?> วัน</div>
+          </div>
+          <div>
+            <div style="color:var(--text-muted); font-size:0.75rem;">วันที่ยื่น</div>
+            <div style="color:var(--text-muted);"><?= date('d/m/Y', strtotime($req['submitted_date'])) ?></div>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <a href="leave_detail.php?id=<?= $req['leave_request_id'] ?>" class="btn btn-ghost btn-sm">
+            <i class="fas fa-eye"></i> ดูรายละเอียด
+          </a>
+          <?php if ($req['status'] === 'approved'): ?>
+          <a href="/leave_management/api/generate_pdf.php?id=<?= $req['leave_request_id'] ?>" class="btn btn-primary btn-sm">
+            <i class="fas fa-download"></i> ดาวน์โหลด
+          </a>
+          <?php endif; ?>
+          <?php if ($req['status'] === 'pending'): ?>
+          <a href="cancel_request.php?id=<?= $req['leave_request_id'] ?>" class="btn btn-danger btn-sm"
+             onclick="return confirm('ยืนยันการยกเลิก?')">
+            <i class="fas fa-times"></i> ยกเลิก
+          </a>
+          <?php endif; ?>
+        </div>
+      </div>
+      <?php endforeach; ?>
+    </div>
+
+    <style>
+    .show-mobile { display:none; }
+    @media(max-width:640px){
+      .hide-mobile { display:none !important; }
+      .show-mobile { display:flex !important; }
+    }
+    </style>
 
     <!-- Pagination -->
     <?php if ($totalPages > 1): ?>

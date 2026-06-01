@@ -138,6 +138,9 @@ $steps = [
       <a href="leave_detail.php?id=<?= $req['leave_request_id'] ?>" class="btn btn-ghost btn-sm">
         <i class="fas fa-eye"></i> รายละเอียด
       </a>
+      <button onclick="previewForm(<?= $req['leave_request_id'] ?>)" class="btn btn-ghost btn-sm">
+        <i class="fas fa-file-pdf" style="color:#e53e3e;"></i> ดูฟอร์ม
+      </button>
     </div>
   </div>
 
@@ -252,6 +255,9 @@ $steps = [
               <a href="leave_detail.php?id=<?= $req['leave_request_id'] ?>" class="btn btn-ghost btn-sm">
                 <i class="fas fa-eye"></i>
               </a>
+              <button onclick="previewForm(<?= $req['leave_request_id'] ?>)" class="btn btn-ghost btn-sm" title="ดูแบบฟอร์ม">
+                <i class="fas fa-file-pdf" style="color:#e53e3e;"></i>
+              </button>
             </td>
           </tr>
           <?php endforeach; ?>
@@ -338,4 +344,37 @@ $steps = [
 }
 </style>
 
+<!-- PDF Preview Modal -->
+<div id="pdfModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:12px; width:90vw; max-width:900px; height:90vh; display:flex; flex-direction:column; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:1rem 1.25rem; border-bottom:1px solid #e2e8f0; background:#f8fafc;">
+      <div style="font-weight:700; color:#1a3a6b;"><i class="fas fa-file-pdf" style="color:#e53e3e; margin-right:0.5rem;"></i> แบบฟอร์มใบลา</div>
+      <button onclick="document.getElementById('pdfModal').style.display='none'; document.getElementById('pdfImg').src='';" style="background:none; border:none; cursor:pointer; font-size:1.25rem; color:#666;"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="pdfLoading" style="flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:1rem; background:#f8fafc;">
+      <div style="width:48px;height:48px;border:4px solid #e2e8f0;border-top-color:#1a3a6b;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+      <div style="color:#666; font-size:0.9rem;">กำลังโหลดแบบฟอร์ม...</div>
+    </div>
+    <div style="flex:1; overflow-y:auto; background:#525659; padding:1rem; text-align:center; display:none;" id="pdfImgWrap">
+      <img id="pdfImg" src="" style="width:100%; max-width:860px; box-shadow:0 4px 20px rgba(0,0,0,0.4); background:#fff;">
+    </div>
+  </div>
+</div>
+<script>
+function previewForm(id) {
+  document.getElementById('pdfModal').style.display = 'flex';
+  document.getElementById('pdfLoading').style.display = 'flex';
+  document.getElementById('pdfImgWrap').style.display = 'none';
+  const img = document.getElementById('pdfImg');
+  img.onload = function() {
+    document.getElementById('pdfLoading').style.display = 'none';
+    document.getElementById('pdfImgWrap').style.display = 'block';
+  };
+  img.src = '/leave_management/api/generate_pdf.php?id=' + id + '&format=image&t=' + Date.now();
+}
+function closeModal() {
+  document.getElementById('pdfModal').style.display = 'none';
+  document.getElementById('pdfImg').src = '';
+}
+</script>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

@@ -11,22 +11,16 @@ if (!hasRole('dept_head') && !hasRole('vice_dean') && !hasRole('dean') && !hasRo
 $db     = getDB();
 $userId = $_SESSION['user_id'];
 
-// หา role ปัจจุบันและ step ที่ดูแล
+// หา role ปัจจุบันและ step ที่ดูแล — ใช้ active_role เสมอ (ไม่ใช่ roles array)
 $roleStepMap = [
     'dept_head'  => ['step'=>1, 'label'=>'หัวหน้างาน/สาขาวิชา'],
     'sub_admin'  => ['step'=>2, 'label'=>'เจ้าหน้าที่ HR ศูนย์'],
     'vice_dean'  => ['step'=>3, 'label'=>'รองคณบดี'],
     'dean'       => ['step'=>4, 'label'=>'คณบดี'],
 ];
-$myRoles = $_SESSION['roles'] ?? [];
-$myStep  = null; $myRoleLabel = '';
-foreach (['dept_head','sub_admin','vice_dean','dean'] as $r) {
-    if (in_array($r, $myRoles)) {
-        $myStep = $roleStepMap[$r]['step'];
-        $myRoleLabel = $roleStepMap[$r]['label'];
-        break;
-    }
-}
+$activeRole  = $_SESSION['active_role'] ?? '';
+$myStep      = $roleStepMap[$activeRole]['step']  ?? null;
+$myRoleLabel = $roleStepMap[$activeRole]['label'] ?? '';
 
 // Filter
 $filterType   = intval($_GET['leave_type_id'] ?? 0);
@@ -41,6 +35,7 @@ $campusStmt->execute();
 $myCampus = $campusStmt->get_result()->fetch_assoc()['campus_center_id'];
 
 // ดึงใบลาที่รออนุมัติในขั้นของตัวเอง
+// status='pending' เท่านั้น — 'waiting' = ยังไม่ถึงคิวขั้นนี้
 $where  = "aw.approver_user_id = ? AND aw.step_order = ? AND aw.status = 'pending'
            AND lr.status NOT IN ('rejected','cancelled')";
 $params = [$userId, $myStep];
@@ -187,7 +182,7 @@ $db->close();
            class="btn btn-primary" style="justify-content:center;">
           <i class="fas fa-check-circle"></i> พิจารณา
         </a>
-        <a href="/leave_management/pages/personnel/leave_detail.php?id=<?= $req['leave_request_id'] ?>"
+        <a href="approve_action.php?id=<?= $req['leave_request_id'] ?>"
            class="btn btn-ghost btn-sm" style="justify-content:center;">
           <i class="fas fa-eye"></i> รายละเอียด
         </a>
